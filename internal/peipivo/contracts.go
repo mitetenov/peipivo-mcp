@@ -302,6 +302,9 @@ func subscriptionData(user M, raw any, owner any) M {
 					rec[f] = t[f]
 				}
 			}
+			if panelID, ok := integer(m["panel_user_id"]); ok && panelID > 0 {
+				rec["panel_user_id"] = panelID
+			}
 			records = append(records, rec)
 		}
 	} else {

@@ -155,3 +155,22 @@ func TestGiftsData(t *testing.T) {
 		t.Fatal("limit ignored")
 	}
 }
+
+func TestSubscriptionPanelUserID(t *testing.T) {
+	raw := []any{
+		M{"id": json.Number("1"), "user_id": json.Number("42"), "status": "active", "panel_user_id": json.Number("501"), "subscription_url": "https://secret.example/token"},
+		M{"id": json.Number("2"), "user_id": json.Number("42"), "status": "expired", "panel_user_id": nil},
+		M{"id": json.Number("3"), "user_id": json.Number("7"), "status": "active", "panel_user_id": json.Number("777")},
+	}
+	got := normalized(subscriptionData(M{"id": json.Number("42")}, raw, json.Number("42"))).(map[string]any)
+	subs := got["subscriptions"].([]any)
+	if len(subs) != 2 || subs[0].(map[string]any)["panel_user_id"] != 501.0 {
+		t.Fatalf("unexpected subscriptions: %v", subs)
+	}
+	if _, ok := subs[1].(map[string]any)["panel_user_id"]; ok {
+		t.Fatalf("panel user without an ID: %v", subs[1])
+	}
+	if text := fmt.Sprint(got); bytes.Contains([]byte(text), []byte("secret.example")) || bytes.Contains([]byte(text), []byte("777")) {
+		t.Fatalf("private or foreign data leaked: %v", got)
+	}
+}
